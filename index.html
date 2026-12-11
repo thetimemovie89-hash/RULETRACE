@@ -1,0 +1,587 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#171714">
+<title>RULETRACE — School Rights Audit</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+
+<style>
+:root{
+ --bg:#eeeae2;--panel:#fffefa;--ink:#191916;--muted:#858278;
+ --line:#e6e1d7;--dark:#171714;--gold:#b49a69;
+ --red:#a84e43;--orange:#b47a38;--green:#58775e;
+ --shadow:0 8px 30px rgba(30,25,15,.045);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+.sidebar{background:var(--dark);color:#fff;padding:28px 18px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{font-family:'Playfair Display',serif;font-size:27px;letter-spacing:1px;padding:4px 12px}
+.brand small{display:block;font:10px 'DM Sans';letter-spacing:3px;color:#aaa99f;margin-top:7px}
+.side-label{font-size:10px;letter-spacing:2px;color:#77776f;margin:35px 12px 12px}
+.nav{display:flex;flex-direction:column;gap:5px}
+.nav button{border:0;background:transparent;color:#aaa99f;text-align:left;padding:13px 12px;border-radius:8px;font-size:13px;display:flex;gap:12px;align-items:center}
+.nav button:hover,.nav button.active{background:#292923;color:#fff}
+.nav button.active{border-left:2px solid var(--gold)}
+.nav .ico{width:18px;text-align:center}
+.sidebar-foot{margin-top:auto;color:#77776f;font-size:11px;line-height:1.7;padding:15px 12px}
+main{min-width:0;padding:35px 4.2%;max-width:1600px;width:100%;margin:auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;gap:15px}
+.eyebrow{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+h1{font-family:'Playfair Display',serif;font-size:34px;margin:8px 0 5px}
+.subtitle{color:var(--muted);font-size:13px}
+.top-right{display:flex;gap:10px;align-items:center}
+.status{border:1px solid var(--line);padding:9px 12px;border-radius:30px;font-size:11px;background:var(--panel)}
+.status:before{content:"";display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:7px}
+.btn{border:1px solid var(--line);background:var(--panel);padding:11px 15px;border-radius:7px;font-size:12px;font-weight:700;color:var(--ink)}
+.btn:hover{border-color:#aaa18f}
+.btn.primary{background:var(--dark);color:white;border-color:var(--dark)}
+.btn.danger{color:var(--red)}
+.btn.small{padding:8px 11px;font-size:11px}
+.page{display:none}
+.page.active{display:block}
+.grid{display:grid;gap:16px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:21px;box-shadow:var(--shadow);min-width:0}
+.stat-label{font-size:11px;color:var(--muted)}
+.stat-value{font-family:'Playfair Display',serif;font-size:34px;margin:13px 0 5px}
+.stat-note{font-size:11px;color:var(--muted)}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:28px 0 13px;gap:12px}
+.section-head h2{font:600 20px 'Playfair Display';margin:0}
+.two{grid-template-columns:1.2fr .8fr}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.panel-title{font-weight:700;font-size:13px;margin:0 0 15px}
+.muted{color:var(--muted)}
+.smalltext{font-size:11px;line-height:1.7;color:var(--muted)}
+.module{display:flex;gap:13px;padding:15px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.module:last-child{border:0}
+.module-icon{width:35px;height:35px;border-radius:8px;background:#f0ede6;display:grid;place-items:center;flex-shrink:0}
+.module strong{font-size:12px}
+.module p{font-size:11px;color:var(--muted);margin:5px 0 0;line-height:1.6}
+.tag{display:inline-block;border-radius:30px;padding:5px 9px;font-size:10px;font-weight:700}
+.tag.high{background:#f5e6e2;color:var(--red)}
+.tag.medium{background:#f5eddf;color:var(--orange)}
+.tag.low{background:#e8efe8;color:var(--green)}
+.tag.neutral{background:#eeece7;color:#77746c}
+textarea{width:100%;min-height:240px;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:15px;background:#fffefa;outline:none;font-size:13px;line-height:1.7}
+textarea:focus,input:focus{border-color:var(--gold)}
+input[type="text"],input[type="search"]{width:100%;border:1px solid var(--line);border-radius:7px;padding:11px;background:#fffefa;outline:none}
+.drop{border:1px dashed #c9c1b2;border-radius:9px;padding:22px;text-align:center;background:#faf8f3;margin:13px 0}
+.drop input{max-width:100%;font-size:11px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0}
+.result{border:1px solid var(--line);border-radius:8px;padding:16px;margin:10px 0;background:#fff}
+.result-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.result h3{font-size:13px;margin:0}
+.result p{font-size:12px;line-height:1.7;color:#625f57}
+.quote{background:#f4f1eb;border-left:3px solid var(--gold);padding:11px;font-size:12px;line-height:1.6;margin:12px 0;overflow-wrap:anywhere}
+.progress{height:7px;background:#ece8df;border-radius:20px;overflow:hidden;margin:12px 0}
+.progress span{height:100%;display:block;background:#8b7959;border-radius:20px}
+.checkrow{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:12px;line-height:1.6}
+.checkrow input{accent-color:#65583f;margin-top:3px}
+.case{border:1px solid var(--line);border-radius:8px;margin:10px 0;overflow:hidden}
+.case button{width:100%;border:0;background:transparent;text-align:left;padding:17px;display:flex;justify-content:space-between;font-weight:700;font-size:12px}
+.case-body{display:none;padding:0 17px 17px;font-size:12px;line-height:1.8;color:#625f57}
+.case.open .case-body{display:block}
+.legal{padding:16px 0;border-bottom:1px solid var(--line)}
+.legal a{font-size:13px;color:var(--ink);font-weight:700;text-decoration:none}
+.legal a:hover{text-decoration:underline}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:13px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px}
+.empty{text-align:center;padding:35px;color:var(--muted);font-size:12px}
+.footer{margin-top:35px;padding:20px 0;border-top:1px solid var(--line);font-size:10px;color:var(--muted);line-height:1.8}
+.toast{position:fixed;bottom:20px;right:20px;background:#171714;color:white;padding:13px 18px;border-radius:8px;font-size:12px;display:none;z-index:10;max-width:85vw}
+.mobile-menu{display:none}
+.hidden{display:none!important}
+mark{background:#f0dfad;padding:1px 2px}
+@media(max-width:900px){
+ .app{grid-template-columns:1fr}
+ .sidebar{height:auto;position:relative;padding:15px;display:block}
+ .brand{font-size:23px}
+ .side-label,.sidebar-foot{display:none}
+ .nav{display:flex;flex-direction:row;overflow-x:auto;margin-top:12px}
+ .nav button{white-space:nowrap;padding:10px}
+ main{padding:25px 18px}
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .two{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+ h1{font-size:27px}
+ .topbar{align-items:flex-start}
+ .top-right{flex-direction:column;align-items:flex-end}
+ .status{display:none}
+ .three{grid-template-columns:1fr}
+ .card{padding:16px}
+ .stat-value{font-size:29px}
+ .nav button{font-size:11px}
+}
+@media print{
+ .sidebar,.topbar,.no-print,.footer{display:none!important}
+ .app{display:block}
+ main{padding:0;max-width:none}
+ body{background:white}
+ .page{display:none!important}
+ #reports.page{display:block!important}
+ .card{box-shadow:none;break-inside:avoid}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand">RULETRACE<small>SCHOOL RIGHTS AUDIT</small></div>
+ <div class="side-label">WORKSPACE</div>
+ <nav class="nav">
+  <button class="active" data-page="dashboard"><span class="ico">⌂</span>Обзор</button>
+  <button data-page="audit"><span class="ico">⌕</span>Аудит документов</button>
+  <button data-page="rights"><span class="ico">◇</span>Карта прав</button>
+  <button data-page="cases"><span class="ico">▤</span>Кейсы</button>
+  <button data-page="legal"><span class="ico">§</span>Правовая база</button>
+  <button data-page="reports"><span class="ico">▧</span>Отчёты</button>
+ </nav>
+ <div class="sidebar-foot">RESEARCH PROTOTYPE<br>Republic of Kazakhstan<br>Version 2.0</div>
+</aside>
+
+<main>
+<header class="topbar">
+ <div>
+  <div class="eyebrow">Research & compliance platform</div>
+  <h1 id="pageTitle">Обзор системы</h1>
+  <div class="subtitle" id="pageSubtitle">Мониторинг школьных политик и защиты прав учащихся</div>
+ </div>
+ <div class="top-right">
+  <span class="status">Система активна</span>
+  <button class="btn no-print" onclick="showPage('audit')">＋ Новый аудит</button>
+ </div>
+</header>
+
+<!-- DASHBOARD -->
+<section class="page active" id="dashboard">
+ <div class="grid stats">
+  <div class="card"><div class="stat-label">Всего проверок</div><div class="stat-value" id="statAudits">0</div><div class="stat-note">В этом браузере</div></div>
+  <div class="card"><div class="stat-label">Найдено рисков</div><div class="stat-value" id="statRisks">0</div><div class="stat-note">По результатам аудитов</div></div>
+  <div class="card"><div class="stat-label">Высокий приоритет</div><div class="stat-value" id="statHigh">0</div><div class="stat-note">Требуют проверки</div></div>
+  <div class="card"><div class="stat-label">Последняя проверка</div><div class="stat-value" style="font-size:19px" id="statLast">—</div><div class="stat-note">Дата и время</div></div>
+ </div>
+
+ <div class="grid two">
+  <div class="card">
+   <div class="panel-title">Назначение платформы</div>
+   <p class="smalltext">RULETRACE — исследовательский инструмент для предварительного анализа внутренних документов образовательных организаций Казахстана. Система помогает находить формулировки, которые могут требовать дополнительной правовой и организационной проверки.</p>
+   <div class="quote">Основной исследовательский вопрос: насколько внутренние правила школ соответствуют законодательству и обеспечивают защиту прав учащихся в реальных ситуациях?</div>
+   <button class="btn primary" onclick="showPage('audit')">Начать проверку документа →</button>
+  </div>
+  <div class="card">
+   <div class="panel-title">Модули системы</div>
+   <div class="module"><div class="module-icon">⌕</div><div><strong>Policy Audit</strong><p>Поиск потенциальных рисков в тексте школьных документов.</p></div></div>
+   <div class="module"><div class="module-icon">◇</div><div><strong>Rights Protection Map</strong><p>Оценка полноты описания процедур защиты учащихся.</p></div></div>
+   <div class="module"><div class="module-icon">§</div><div><strong>Legal Database</strong><p>Переход к официальным правовым источникам.</p></div></div>
+   <div class="module"><div class="module-icon">▧</div><div><strong>Audit Reports</strong><p>Сохранение и экспорт результатов проверок.</p></div></div>
+  </div>
+ </div>
+
+ <div class="section-head"><h2>Последние проверки</h2><button class="btn small" onclick="showPage('reports')">Все отчёты →</button></div>
+ <div class="card" id="dashboardHistory"><div class="empty">Проверок пока нет. Запустите первый аудит.</div></div>
+</section>
+
+<!-- AUDIT -->
+<section class="page" id="audit">
+ <div class="grid two">
+  <div class="card">
+   <div class="panel-title">Документ для анализа</div>
+   <p class="smalltext">Вставьте текст школьного устава, правил внутреннего распорядка, положения о дисциплине или другого документа.</p>
+   <div class="drop">
+    <div style="font-size:24px">↥</div>
+    <p style="font-size:12px;font-weight:700">Загрузить документ</p>
+    <input type="file" id="fileInput" accept=".txt,.md,.csv,.pdf,.docx">
+    <p class="smalltext">Поддерживаются TXT, MD, CSV, PDF и DOCX. Сканированные PDF без текстового слоя могут не прочитаться.</p>
+   </div>
+   <label class="smalltext">Название документа</label>
+   <input type="text" id="docName" placeholder="Например: Правила внутреннего распорядка">
+   <div style="height:10px"></div>
+   <textarea id="documentText" placeholder="Вставьте текст документа сюда..."></textarea>
+   <div class="toolbar">
+    <button class="btn" onclick="loadSample()">Загрузить пример</button>
+    <button class="btn" onclick="clearDocument()">Очистить</button>
+    <button class="btn primary" onclick="runAudit()">Запустить аудит →</button>
+   </div>
+   <div class="smalltext" id="fileStatus">Файл ещё не загружен.</div>
+  </div>
+  <div class="card">
+   <div class="panel-title">Что анализирует RULETRACE</div>
+   <div class="module"><div class="module-icon">01</div><div><strong>Персональные данные</strong><p>Сбор, хранение и передача информации учащихся.</p></div></div>
+   <div class="module"><div class="module-icon">02</div><div><strong>Видеонаблюдение</strong><p>Упоминания камер и чувствительных помещений.</p></div></div>
+   <div class="module"><div class="module-icon">03</div><div><strong>Дисциплина</strong><p>Отчисление, взыскания и основания наказаний.</p></div></div>
+   <div class="module"><div class="module-icon">04</div><div><strong>Защита и безопасность</strong><p>Обязанности администрации и порядок реагирования.</p></div></div>
+   <div class="module"><div class="module-icon">05</div><div><strong>Обращения и жалобы</strong><p>Возможность подать обращение и получить ответ.</p></div></div>
+   <div class="module"><div class="module-icon">06</div><div><strong>Права учащихся</strong><p>Недискриминация и процедуры защиты интересов ребёнка.</p></div></div>
+   <div class="quote">Важно: наличие или отсутствие ключевого слова не доказывает законность или незаконность положения. Результаты — ориентиры для ручной проверки.</div>
+  </div>
+ </div>
+ <div id="auditResults" class="hidden">
+  <div class="section-head"><h2>Результаты аудита</h2><button class="btn small" onclick="exportCurrent()">Экспорт результата</button></div>
+  <div class="grid stats">
+   <div class="card"><div class="stat-label">Найдено совпадений</div><div class="stat-value" id="rTotal">0</div></div>
+   <div class="card"><div class="stat-label">Высокий приоритет</div><div class="stat-value" id="rHigh">0</div></div>
+   <div class="card"><div class="stat-label">Средний приоритет</div><div class="stat-value" id="rMedium">0</div></div>
+   <div class="card"><div class="stat-label">Низкий приоритет</div><div class="stat-value" id="rLow">0</div></div>
+  </div>
+  <div class="card">
+   <div class="panel-title">Найденные потенциальные риски</div>
+   <div id="findings"></div>
+  </div>
+  <div class="card" style="margin-top:15px">
+   <div class="panel-title">Общий вывод</div>
+   <div id="auditConclusion" class="smalltext"></div>
+  </div>
+ </div>
+</section>
+
+<!-- RIGHTS MAP -->
+<section class="page" id="rights">
+ <div class="grid two">
+  <div class="card">
+   <div class="panel-title">Карта полноты процедур</div>
+   <p class="smalltext">Отметьте пункты, которые действительно подробно описаны в проверяемом документе. Это самооценка полноты документации, а не юридическое заключение.</p>
+   <div id="rightsChecks"></div>
+   <div class="section-head"><h2>Индекс полноты</h2><strong id="rightsPercent">0%</strong></div>
+   <div class="progress"><span id="rightsBar" style="width:0%"></span></div>
+   <p class="smalltext" id="rightsText">Пока не отмечено ни одного пункта.</p>
+   <button class="btn" onclick="resetRights()">Сбросить отметки</button>
+  </div>
+  <div class="card">
+   <div class="panel-title">Направления проверки</div>
+   <div class="module"><div class="module-icon">01</div><div><strong>Персональные данные</strong><p>Цели обработки, доступ, хранение, передача и информирование.</p></div></div>
+   <div class="module"><div class="module-icon">02</div><div><strong>Видеонаблюдение</strong><p>Цели, зоны, доступ к записям, сроки хранения.</p></div></div>
+   <div class="module"><div class="module-icon">03</div><div><strong>Дисциплина</strong><p>Основания, процедура, объяснения и обжалование.</p></div></div>
+   <div class="module"><div class="module-icon">04</div><div><strong>Безопасность</strong><p>Ответственные лица и порядок действий при происшествии.</p></div></div>
+   <div class="module"><div class="module-icon">05</div><div><strong>Конфликты</strong><p>Регистрация, расследование, защита участников.</p></div></div>
+   <div class="module"><div class="module-icon">06</div><div><strong>Обращения</strong><p>Каналы подачи жалоб, сроки и порядок ответа.</p></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- CASES -->
+<section class="page" id="cases">
+ <div class="card">
+  <div class="panel-title">Исследовательские сценарии</div>
+  <p class="smalltext">Эти карточки предназначены для проверки того, как школьные документы регулируют спорные ситуации. Они не являются подтверждением конкретных фактов. Перед использованием реальных кейсов в исследовании необходимо проверить первоисточники.</p>
+  <div id="caseList"></div>
+ </div>
+</section>
+
+<!-- LEGAL -->
+<section class="page" id="legal">
+ <div class="grid two">
+  <div class="card">
+   <div class="panel-title">Официальные правовые источники</div>
+   <div class="legal"><a href="https://adilet.zan.kz/rus/docs/Z070000319_" target="_blank" rel="noopener">Закон РК «Об образовании» ↗</a><p class="smalltext">Общие основы организации образования, права и обязанности участников образовательного процесса.</p></div>
+   <div class="legal"><a href="https://adilet.zan.kz/rus/docs/Z1300000094" target="_blank" rel="noopener">Закон РК «О персональных данных и их защите» ↗</a><p class="smalltext">Правовые вопросы сбора, обработки, хранения и защиты персональных данных.</p></div>
+   <div class="legal"><a href="https://www.unicef.org/child-rights-convention" target="_blank" rel="noopener">Конвенция ООН о правах ребёнка ↗</a><p class="smalltext">Международные принципы защиты интересов, достоинства и прав ребёнка.</p></div>
+   <div class="legal"><a href="https://adilet.zan.kz/" target="_blank" rel="noopener">Информационно-правовая система «Әділет» ↗</a><p class="smalltext">Официальная база нормативных правовых актов Республики Казахстан.</p></div>
+  </div>
+  <div class="card">
+   <div class="panel-title">Как использовать правовую базу</div>
+   <p class="smalltext">1. Определите спорное положение внутреннего документа.</p>
+   <p class="smalltext">2. Найдите применимую норму в официальном источнике.</p>
+   <p class="smalltext">3. Проверьте редакцию документа и дату действия нормы.</p>
+   <p class="smalltext">4. Сопоставьте конкретный текст с требованиями нормы.</p>
+   <p class="smalltext">5. Зафиксируйте цитату, источник и неопределённость.</p>
+   <div class="quote">RULETRACE не загружает законодательство автоматически. Ссылки ведут к источникам, где пользователь должен проверить актуальную редакцию и применимость нормы.</div>
+  </div>
+ </div>
+</section>
+
+<!-- REPORTS -->
+<section class="page" id="reports">
+ <div class="grid stats">
+  <div class="card"><div class="stat-label">Всего аудитов</div><div class="stat-value" id="repCount">0</div></div>
+  <div class="card"><div class="stat-label">Всего совпадений</div><div class="stat-value" id="repRisks">0</div></div>
+  <div class="card"><div class="stat-label">Высокий приоритет</div><div class="stat-value" id="repHigh">0</div></div>
+  <div class="card"><div class="stat-label">Хранение</div><div class="stat-value" style="font-size:18px">Local</div><div class="stat-note">В памяти браузера</div></div>
+ </div>
+ <div class="card">
+  <div class="section-head" style="margin-top:0"><h2>История аудитов</h2><div class="toolbar no-print" style="margin:0"><button class="btn small" onclick="exportHistory('json')">JSON</button><button class="btn small" onclick="exportHistory('csv')">CSV</button><button class="btn small" onclick="window.print()">Печать / PDF</button><button class="btn small danger" onclick="clearHistory()">Очистить историю</button></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Дата</th><th>Документ</th><th>Совпадения</th><th>Высокий приоритет</th><th>Действие</th></tr></thead><tbody id="historyTable"></tbody></table></div>
+ </div>
+ <div class="card" style="margin-top:15px">
+  <div class="panel-title">Текущий отчёт</div>
+  <div id="currentReport" class="smalltext">Запустите аудит, чтобы сформировать отчёт.</div>
+  <div class="toolbar no-print"><button class="btn primary" onclick="exportCurrent()">Скачать TXT</button><button class="btn" onclick="window.print()">Сохранить как PDF</button></div>
+ </div>
+</section>
+
+<div class="footer">
+ RULETRACE · SCHOOL RIGHTS & POLICY AUDIT · RESEARCH PROTOTYPE<br>
+ Инструмент предварительного анализа документов. Не является юридической консультацией, официальной проверкой или подтверждением нарушения законодательства. Проверяйте нормы по актуальным официальным источникам.
+</div>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+if(window.pdfjsLib){
+ pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+
+const pageInfo={
+ dashboard:["Обзор системы","Мониторинг школьных политик и защиты прав учащихся"],
+ audit:["Аудит документов","Предварительное выявление потенциальных рисков"],
+ rights:["Карта защиты прав","Оценка полноты описания школьных процедур"],
+ cases:["Исследовательские кейсы","Сценарии для проверки школьных политик"],
+ legal:["Правовая база","Официальные источники законодательства"],
+ reports:["Отчёты и история","Результаты проверок и экспорт данных"]
+};
+
+let currentFindings=[];
+let currentAudit=null;
+let history=loadHistory();
+
+function $(id){return document.getElementById(id)}
+function toast(msg){
+ const t=$("toast");t.textContent=msg;t.style.display="block";
+ clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display="none",2600);
+}
+function safeText(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function showPage(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ $(id).classList.add("active");
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
+ $("pageTitle").textContent=pageInfo[id][0];
+ $("pageSubtitle").textContent=pageInfo[id][1];
+ if(id==="reports")renderReports();
+ if(id==="dashboard")renderDashboard();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+
+const rules=[
+ {id:"privacy-space",title:"Видеонаблюдение в приватных помещениях",category:"Видеонаблюдение",level:"high",patterns:[/кам[её]р\w*.{0,65}(туалет|уборн|душев|раздевал)/iu,/(туалет|уборн|душев|раздевал).{0,65}кам[её]р/iu],why:"Упоминание видеонаблюдения в помещениях, где особенно важна приватность, требует тщательной проверки целей, законности и необходимости такого наблюдения.",check:"Проверьте точное место установки, цель, правовое основание, доступ к записям и наличие менее вмешивающихся способов обеспечения безопасности.",source:"Законодательство о персональных данных и защите частной жизни."},
+ {id:"data-transfer",title:"Передача данных сторонним платформам",category:"Персональные данные",level:"high",patterns:[/(переда[её]т|передач[аи]|отправля[её]т|размеща[её]т).{0,90}(платформ|сервис|третьим лиц|оператору|организац)/iu,/(платформ|сервис|третьим лиц).{0,90}(персональн|данн|учащ|ученик)/iu],why:"Передача информации сторонним организациям или цифровым платформам требует проверки целей, оснований, состава данных и мер защиты.",check:"Установите оператора, цель обработки, правовое основание, состав данных, условия передачи и информирования законных представителей.",source:"Закон РК «О персональных данных и их защите»."},
+ {id:"consent",title:"Неясный порядок согласия на обработку данных",category:"Персональные данные",level:"medium",patterns:[/согласие.{0,70}(персональн|данн|обработк)/iu,/(персональн|данн|обработк).{0,70}согласие/iu],why:"В документе встречается тема согласия, но одного упоминания недостаточно, чтобы понять, соблюдена ли процедура.",check:"Проверьте, кто предоставляет согласие, на какие действия, в какой форме и когда оно требуется по применимому закону.",source:"Закон РК «О персональных данных и их защите»."},
+ {id:"expulsion",title:"Отчисление или прекращение обучения",category:"Дисциплина",level:"high",patterns:[/отчислени[еяю]/iu,/исключени[еяю].{0,40}(школ|учащ|ученик)/iu,/прекращени[еяю].{0,50}(обучени|образовательн)/iu],why:"Отчисление затрагивает право на образование. Необходимо проверить предусмотренные законом основания и процедуру.",check:"Проверьте компетенцию принимающего решение лица, законные основания, уведомление, участие законных представителей и возможность обжалования.",source:"Закон РК «Об образовании» и применимые правила обучения."},
+ {id:"punishment",title:"Дисциплинарные меры и наказания",category:"Дисциплина",level:"medium",patterns:[/дисциплинарн.{0,40}(взыскан|наказан|ответствен)/iu,/(наказани|взыскани).{0,60}(учащ|ученик|школ)/iu,/лишени[еяю].{0,40}(права|возможност)/iu],why:"Наличие дисциплинарных мер требует проверки их оснований, соразмерности и процедуры применения.",check:"Проверьте перечень допустимых мер, порядок рассмотрения ситуации, право учащегося быть услышанным и порядок обжалования.",source:"Закон РК «Об образовании», нормы о правах ребёнка."},
+ {id:"surveillance",title:"Видеонаблюдение без описания процедуры",category:"Видеонаблюдение",level:"medium",patterns:[/видеонаблюдени[еяю]/iu,/установк[аеи].{0,30}камер/iu,/камеры наблюдени/iu],why:"Упоминание камер само по себе не означает нарушения. Однако правила должны позволять понять цель и порядок обработки записей.",check:"Поищите положения о целях наблюдения, местах установки, доступе, сроках хранения и ответственных лицах.",source:"Законодательство о персональных данных."},
+ {id:"complaints",title:"Порядок обращений и жалоб",category:"Обращения",level:"medium",patterns:[/жалоб[аыуе]/iu,/обращени[еяю]/iu,/апелляци[яию]/iu],why:"Упоминание обращений не гарантирует, что в документе есть полноценная процедура подачи и рассмотрения жалоб.",check:"Проверьте адресата, способы подачи, сроки, порядок регистрации, ответ и возможность обжалования.",source:"Применимые нормы об обращениях и образовательной деятельности."},
+ {id:"bullying",title:"Реагирование на конфликты и травлю",category:"Безопасность",level:"medium",patterns:[/буллинг/iu,/травл[яию]/iu,/конфликт.{0,50}(учащ|ученик|школ)/iu],why:"Упоминание конфликтов требует проверки конкретного алгоритма реагирования и защиты участников.",check:"Проверьте регистрацию сообщения, ответственных лиц, меры безопасности, беспристрастное рассмотрение и информирование законных представителей.",source:"Законодательство об образовании и защите прав ребёнка."},
+ {id:"nondiscrimination",title:"Риск дискриминационных ограничений",category:"Права учащихся",level:"medium",patterns:[/дискриминац/iu,/религиозн.{0,40}(одежд|символ|головн)/iu,/запреща[её]т.{0,50}(одежд|внешн|символ)/iu],why:"Ограничения внешнего вида или поведения требуют проверки правового основания, цели и соразмерности.",check:"Проверьте, предусмотрено ли ограничение применимыми нормами, сформулировано ли оно ясно и применяется ли без дискриминации.",source:"Конституционные гарантии, нормы об образовании и правах ребёнка."},
+ {id:"recording",title:"Доступ и хранение видеозаписей",category:"Видеонаблюдение",level:"low",patterns:[/срок.{0,35}хранени.{0,30}(запис|видео)/iu,/доступ.{0,40}(видеозапис|запис|камер)/iu,/видеозапис.{0,50}(хран|удален|доступ)/iu],why:"Документ упоминает хранение или доступ к записям. Важно проверить, описан ли порядок достаточно конкретно.",check:"Проверьте сроки хранения, круг лиц с доступом, процедуру запроса, фиксацию выдачи и удаление записей.",source:"Законодательство о персональных данных."},
+ {id:"responsibility",title:"Не определены ответственные лица",category:"Управление",level:"low",patterns:[/ответственн.{0,50}(за рассмотрени|за обращени|за обработк|за безопасност)/iu],why:"Указание ответственных лиц может быть недостаточно конкретным без распределения обязанностей и порядка действий.",check:"Проверьте, кто принимает сообщение, кто проводит проверку, кто принимает решение и кто контролирует исполнение.",source:"Внутренние регламенты организации и применимые нормы."}
+];
+
+function loadSample(){
+ $("docName").value="Демонстрационные правила внутреннего распорядка";
+ $("documentText").value=`ПРАВИЛА ВНУТРЕННЕГО РАСПОРЯДКА ОБРАЗОВАТЕЛЬНОЙ ОРГАНИЗАЦИИ
+
+1. Общие положения
+Настоящие правила регулируют отношения между учащимися, родителями и администрацией школы.
+
+2. Персональные данные
+Школа осуществляет сбор и обработку персональных данных учащихся. Информация может передаваться цифровым платформам для организации образовательного процесса. Вопросы согласия и информирования законных представителей регулируются отдельными документами.
+
+3. Видеонаблюдение
+В школе осуществляется видеонаблюдение с помощью камер. Записи хранятся администрацией. Доступ к видеозаписям предоставляется по решению руководства.
+
+4. Дисциплина
+За нарушение правил к учащимся могут применяться дисциплинарные взыскания. В отдельных случаях возможно отчисление в порядке, установленном законодательством.
+
+5. Конфликты
+При возникновении конфликтов между учащимися администрация проводит рассмотрение обстоятельств. Родители могут направлять обращения и жалобы директору школы.
+
+6. Безопасность
+Школа принимает меры для обеспечения безопасности учащихся и обязуется рассматривать поступившие сообщения о травле и конфликтах.
+
+ДЕМОНСТРАЦИОННЫЙ ТЕКСТ. Не является реальным школьным документом.`;
+ toast("Пример загружен");
+}
+
+function clearDocument(){
+ $("documentText").value="";$("docName").value="";$("auditResults").classList.add("hidden");
+ $("fileStatus").textContent="Документ очищен.";
+}
+$("fileInput").addEventListener("change",async e=>{
+ const file=e.target.files[0];if(!file)return;
+ $("docName").value=file.name;
+ $("fileStatus").textContent="Чтение файла...";
+ try{
+  let text="";
+  const ext=file.name.split(".").pop().toLowerCase();
+  if(["txt","md","csv"].includes(ext))text=await file.text();
+  else if(ext==="pdf"){
+   if(!window.pdfjsLib)throw new Error("Не удалось загрузить PDF-модуль. Проверьте подключение к интернету.");
+   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+   for(let i=1;i<=pdf.numPages;i++){
+    const page=await pdf.getPage(i);const content=await page.getTextContent();
+    text+=content.items.map(x=>x.str).join(" ")+"\n";
+   }
+  }else if(ext==="docx"){
+   if(!window.mammoth)throw new Error("Не удалось загрузить DOCX-модуль. Проверьте подключение к интернету.");
+   const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});text=result.value;
+  }else throw new Error("Формат файла не поддерживается.");
+  $("documentText").value=text;
+  $("fileStatus").textContent=`Загружен: ${file.name} · ${text.length.toLocaleString("ru-RU")} символов`;
+  toast("Документ успешно прочитан");
+ }catch(err){$("fileStatus").textContent="Ошибка: "+err.message;toast(err.message)}
+});
+
+function findMatches(text,patterns){
+ const matches=[];
+ for(const re of patterns){
+  re.lastIndex=0;let m;
+  while((m=re.exec(text))!==null){
+   const start=Math.max(0,m.index-100),end=Math.min(text.length,m.index+m[0].length+100);
+   matches.push({match:m[0],context:text.slice(start,end).replace(/\s+/g," ").trim(),index:m.index});
+   if(!m[0].length)re.lastIndex++;
+  }
+ }
+ const unique=new Map();
+ matches.forEach(m=>{const key=m.index+":"+m.match.toLowerCase();if(!unique.has(key))unique.set(key,m)});
+ return [...unique.values()].sort((a,b)=>a.index-b.index).slice(0,4);
+}
+function runAudit(){
+ const text=$("documentText").value.trim();
+ if(text.length<30){toast("Добавьте текст документа (минимум 30 символов)");return}
+ currentFindings=[];
+ rules.forEach(rule=>{
+  const matches=findMatches(text,rule.patterns);
+  if(matches.length)currentFindings.push({...rule,matches});
+ });
+ const counts={high:0,medium:0,low:0};
+ currentFindings.forEach(f=>counts[f.level]++);
+ $("rTotal").textContent=currentFindings.reduce((n,f)=>n+f.matches.length,0);
+ $("rHigh").textContent=counts.high;$("rMedium").textContent=counts.medium;$("rLow").textContent=counts.low;
+ $("findings").innerHTML=currentFindings.length?currentFindings.map((f,i)=>`
+  <div class="result">
+   <div class="result-top"><h3>${i+1}. ${safeText(f.title)}</h3><span class="tag ${f.level}">${f.level==="high"?"Высокий":f.level==="medium"?"Средний":"Низкий"} приоритет</span></div>
+   <p><b>Категория:</b> ${safeText(f.category)}</p>
+   <p>${safeText(f.why)}</p>
+   ${f.matches.map(m=>`<div class="quote">${safeText(m.context)}</div>`).join("")}
+   <p><b>Что проверить:</b> ${safeText(f.check)}</p>
+   <p class="smalltext"><b>Правовой ориентир:</b> ${safeText(f.source)}</p>
+  </div>`).join(""):`<div class="empty">Совпадений по заданным правилам не обнаружено. Это не означает, что документ полностью соответствует законодательству.</div>`;
+ $("auditConclusion").textContent=`В документе обнаружено ${currentFindings.length} категорий потенциальных рисков и ${$("rTotal").textContent} текстовых совпадений. Высокий приоритет: ${counts.high}. Средний: ${counts.medium}. Низкий: ${counts.low}. Результат основан на поиске заранее заданных формулировок и требует ручной проверки.`;
+ $("auditResults").classList.remove("hidden");
+ currentAudit={
+  id:Date.now(),name:$("docName").value.trim()||"Без названия",
+  date:new Date().toISOString(),findings:currentFindings,
+  textLength:text.length,counts,total:currentFindings.reduce((n,f)=>n+f.matches.length,0)
+ };
+ history.unshift(currentAudit);history=history.slice(0,100);saveHistory();renderDashboard();renderReports();
+ toast("Аудит завершён. Результат сохранён.");
+}
+function reportText(a){
+ if(!a)return "Нет результатов аудита.";
+ let s=`RULETRACE — ОТЧЁТ АУДИТА\nДокумент: ${a.name}\nДата: ${new Date(a.date).toLocaleString("ru-RU")}\nДлина текста: ${a.textLength} символов\nСовпадений: ${a.total}\nВысокий приоритет: ${a.counts.high}\nСредний приоритет: ${a.counts.medium}\nНизкий приоритет: ${a.counts.low}\n\n`;
+ a.findings.forEach((f,i)=>{
+  s+=`${i+1}. ${f.title} [${f.level}]\nКатегория: ${f.category}\n${f.why}\n`;
+  f.matches.forEach(m=>s+=`Фрагмент: ${m.context}\n`);
+  s+=`Проверить: ${f.check}\nПравовой ориентир: ${f.source}\n\n`;
+ });
+ return s+"\nВНИМАНИЕ: предварительный автоматизированный поиск. Не является юридическим заключением.";
+}
+function download(name,content,type){
+ const blob=new Blob([content],{type});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");
+ a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
+}
+function exportCurrent(){
+ if(!currentAudit){toast("Сначала запустите аудит");return}
+ download("RULETRACE-report.txt",reportText(currentAudit),"text/plain;charset=utf-8");
+}
+function exportHistory(format){
+ if(!history.length){toast("История пока пуста");return}
+ if(format==="json")download("RULETRACE-history.json",JSON.stringify(history,null,2),"application/json");
+ else{
+  const rows=[["Дата","Документ","Совпадения","Высокий","Средний","Низкий"]];
+  history.forEach(a=>rows.push([new Date(a.date).toLocaleString("ru-RU"),a.name,a.total,a.counts.high,a.counts.medium,a.counts.low]));
+  download("RULETRACE-history.csv","\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\n"),"text/csv;charset=utf-8");
+ }
+}
+function loadHistory(){
+ try{return JSON.parse(localStorage.getItem("ruletrace_history")||"[]")}catch{return []}
+}
+function saveHistory(){
+ try{localStorage.setItem("ruletrace_history",JSON.stringify(history))}
+ catch{toast("Недостаточно места в памяти браузера для сохранения истории")}
+}
+function clearHistory(){
+ if(!confirm("Удалить всю историю аудитов из этого браузера?"))return;
+ history=[];saveHistory();renderReports();renderDashboard();toast("История очищена");
+}
+function renderDashboard(){
+ $("statAudits").textContent=history.length;
+ $("statRisks").textContent=history.reduce((n,a)=>n+a.total,0);
+ $("statHigh").textContent=history.reduce((n,a)=>n+a.counts.high,0);
+ $("statLast").textContent=history.length?new Date(history[0].date).toLocaleDateString("ru-RU"):"—";
+ $("dashboardHistory").innerHTML=history.length?history.slice(0,4).map(a=>`<div class="module"><div class="module-icon">▧</div><div><strong>${safeText(a.name)}</strong><p>${new Date(a.date).toLocaleString("ru-RU")} · ${a.total} совпадений · высокий приоритет: ${a.counts.high}</p></div></div>`).join(""):'<div class="empty">Проверок пока нет. Запустите первый аудит.</div>';
+}
+function renderReports(){
+ $("repCount").textContent=history.length;
+ $("repRisks").textContent=history.reduce((n,a)=>n+a.total,0);
+ $("repHigh").textContent=history.reduce((n,a)=>n+a.counts.high,0);
+ $("historyTable").innerHTML=history.length?history.map(a=>`<tr><td>${new Date(a.date).toLocaleString("ru-RU")}</td><td>${safeText(a.name)}</td><td>${a.total}</td><td>${a.counts.high}</td><td><button class="btn small" onclick="viewReport(${a.id})">Открыть</button></td></tr>`).join(""):'<tr><td colspan="5" class="empty">История пуста</td></tr>';
+ if(currentAudit)$("currentReport").textContent=reportText(currentAudit);
+}
+function viewReport(id){
+ const a=history.find(x=>x.id===id);if(!a)return;
+ currentAudit=a;currentFindings=a.findings;
+ $("currentReport").textContent=reportText(a);toast("Отчёт выбран");
+}
+
+const rightsItems=[
+ ["data","Документ объясняет цели и основания обработки персональных данных."],
+ ["access","Определены лица, имеющие доступ к персональным данным."],
+ ["retention","Описаны сроки хранения и удаления информации."],
+ ["video","Описаны цели и зоны видеонаблюдения."],
+ ["videoaccess","Установлен порядок доступа к видеозаписям."],
+ ["discipline","Указаны основания и порядок применения дисциплинарных мер."],
+ ["appeal","Предусмотрен механизм обжалования решений."],
+ ["safety","Определён порядок реагирования на угрозы безопасности."],
+ ["conflict","Описан алгоритм рассмотрения конфликтов и сообщений о травле."],
+ ["parents","Определён порядок информирования законных представителей."],
+ ["complaint","Описан порядок подачи и рассмотрения обращений."],
+ ["responsible","Назначены ответственные лица и распределены обязанности."]
+];
+function renderRights(){
+ $("rightsChecks").innerHTML=rightsItems.map(([id,label])=>`<label class="checkrow"><input type="checkbox" data-right="${id}"><span>${label}</span></label>`).join("");
+ $("rightsChecks").addEventListener("change",updateRights);
+}
+function updateRights(){
+ const checks=[...document.querySelectorAll("[data-right]")];
+ const done=checks.filter(c=>c.checked).length;
+ const pct=Math.round(done/checks.length*100);
+ $("rightsPercent").textContent=pct+"%";$("rightsBar").style.width=pct+"%";
+ $("rightsText").textContent=`Отмечено ${done} из ${checks.length} критериев. Индекс показывает только полноту описания процедур по вашей оценке.`;
+}
+function resetRights(){document.querySelectorAll("[data-right]").forEach(c=>c.checked=false);updateRights()}
+
+const cases=[
+ {title:"Сценарий 1. Видеонаблюдение и приватность",desc:"Внутренние правила упоминают видеонаблюдение. Необходимо выяснить, какие помещения охвачены камерами, какова цель наблюдения и кто имеет доступ к записям.",questions:["Есть ли обоснованная цель наблюдения?","Не затрагиваются ли пространства с повышенными ожиданиями приватности?","Кто и на каких условиях просматривает записи?","Как долго хранятся записи?"]},
+ {title:"Сценарий 2. Передача данных цифровым платформам",desc:"Школа использует внешнюю цифровую платформу для образовательного процесса. Требуется проверить состав передаваемых данных и правовые основания обработки.",questions:["Какие данные передаются?","Кто является оператором платформы?","Какова цель обработки?","Как обеспечивается информирование и защита данных?"]},
+ {title:"Сценарий 3. Конфликт между учащимися",desc:"Возник конфликт между учениками. Нужно оценить, предусматривают ли правила понятный и безопасный порядок реагирования.",questions:["Кто принимает сообщение?","Как фиксируются обстоятельства?","Как защищаются участники?","Как и когда информируются законные представители?"]},
+ {title:"Сценарий 4. Недоступная видеозапись",desc:"Законный представитель просит рассмотреть вопрос о предоставлении записи, однако запись отсутствует или недоступна. Следует проверить регламент хранения и доступа.",questions:["Определён ли срок хранения?","Есть ли ответственный за архив?","Описана ли процедура запроса?","Предусмотрены ли действия при техническом сбое?"]},
+ {title:"Сценарий 5. Спор о школьной форме",desc:"Возник спор о требованиях к внешнему виду учащегося. Нужно проверить ясность правил, их правовые основания и порядок разрешения спора.",questions:["Есть ли письменное правило?","На каком правовом основании оно установлено?","Учитываются ли права и достоинство учащегося?","Можно ли обжаловать решение администрации?"]}
+];
+function renderCases(){
+ $("caseList").innerHTML=cases.map((c,i)=>`<div class="case"><button onclick="this.parentElement.classList.toggle('open')"><span>${c.title}</span><span>＋</span></button><div class="case-body"><p>${c.desc}</p><b>Вопросы для аудита:</b><ul>${c.questions.map(q=>`<li>${q}</li>`).join("")}</ul></div></div>`).join("");
+}
+
+renderRights();renderCases();renderDashboard();renderReports();
+</script>
+</body>
+</html>
